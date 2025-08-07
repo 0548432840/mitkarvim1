@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="מתקרבים לזוגות">
+    <meta name="apple-mobile-web-app-title" content="מתקרבים לזוגות">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no, user-scalable=no">
+    <meta name="description" content="משחק שיחות עומק לחיזוק הקשר וההתחברות הרגשית. שאלות, רגשות, ופרסים ליצירת חוויה בלתי נשכחת.">
+    <meta name="keywords" content="משחק, שיחות עומק, קלפי שאלות, תקשורת, פרסים">
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💞</text></svg>">
+
+    <title>מתקרבים </title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700&display=swap');
+
+        :root {
+            --primary-glow: #8A2BE2; /* BlueViolet */
+            --secondary-glow: #FF00FF; /* Magenta */
+            --accent-color: #FFD700; /* Gold */
+            --text-dark: #EAEAEA;
+            --text-light: #C0C0C0;
+            --container-bg: rgba(10, 5, 20, 0.75);
+            --border-glow: rgba(138, 43, 226, 0.6);
+            --success-color: #00FF7F; /* SpringGreen */
+            --danger-color: #FF6347; /* Tomato */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+        html, body { height: 100%; overflow: hidden; position: fixed; width: 100%; }
+
+        body {
+            font-family: 'Heebo', sans-serif;
+            background: #00000a;
+            display: flex; justify-content: center; align-items: center;
+            perspective: 1200px;
+        }
+
+        /* --- רקע כוכבים אנימטיבי --- */
+        @keyframes move-twinkle-back { from {background-position:0 0;} to {background-position:-10000px 5000px;} }
+        .stars, .twinkling {
+            position:absolute; top:0; left:0; right:0; bottom:0; width:100%; height:100%; display:block;
+        }
+        .stars { background:#000 url(https://www.script-tutorials.com/demos/360/images/stars.png) repeat top center; z-index:-3; }
+        .twinkling{ background:transparent url(https://www.script-tutorials.com/demos/360/images/twinkling.png) repeat top center; z-index:-2; animation:move-twinkle-back 200s linear infinite; }
+
+        /* --- מסך טעינה דרמטי ומשודרג --- */
+        .loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10000; transition: opacity 1s ease, filter 1s ease; overflow: hidden; }
+        @keyframes nebula-spin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+        .loading-screen::before, .loading-screen::after {
+            content: ''; position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax;
+            background-image: radial-gradient(circle, var(--primary-glow) 0%, rgba(138,43,226,0) 60%);
+            animation: nebula-spin 40s linear infinite;
+        }
+        .loading-screen::after {
+            width: 120vmax; height: 120vmax;
+            background-image: radial-gradient(circle, var(--secondary-glow) 0%, rgba(255,0,255,0) 55%);
+            animation-duration: 35s; animation-direction: reverse;
+        }
+        .loading-logo { font-size: 6em; margin-bottom: 20px; animation: dramaticLogoPulse 3s ease-in-out infinite; text-shadow: 0 0 15px #fff, 0 0 30px var(--primary-glow), 0 0 50px var(--secondary-glow); z-index: 1; }
+        @keyframes dramaticLogoPulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.2); opacity: 1; } }
+        .loading-title, .loading-subtitle, .loading-progress-container { z-index: 1; }
+        .loading-title { color: white; font-size: 3em; font-weight: 700; margin-bottom: 10px; text-shadow: 0 0 10px var(--primary-glow); }
+        .loading-subtitle { color: black; font-size: 1.3em; margin-bottom: 40px; }
+        .loading-progress-container { display: flex; align-items: center; gap: 20px; justify-content: center; }
+        .loading-progress { width: min(400px, 80vw); height: 12px; background: rgba(255, 255, 255, 0.1); border-radius: 15px; overflow: hidden; border: 1px solid var(--border-glow); }
+        .loading-bar { height: 100%; background: linear-gradient(90deg, var(--primary-glow), var(--secondary-glow)); border-radius: 15px; width: 0%; transition: width 0.4s ease-out; box-shadow: 0 0 10px var(--secondary-glow); }
+        .loading-percentage { color: white; font-size: 1.6em; font-weight: 700; min-width: 60px; }
+        .loading-screen.fade-out { opacity: 0; filter: blur(10px); }
+
+        /* --- קונטיינר תלת מימדי ויוקרתי --- */
+        .container {
+            background: var(--container-bg); backdrop-filter: blur(15px); border-radius: 25px; padding: 40px 30px;
+            max-width: 900px; width: 95%; text-align: center; border: 2px solid transparent; background-clip: padding-box;
+            border-image: linear-gradient(135deg, var(--primary-glow), var(--secondary-glow)) 1;
+            box-shadow: 0 0 25px rgba(138, 43, 226, 0.3), 0 0 50px rgba(255, 0, 255, 0.2), inset 0 0 15px rgba(255, 255, 255, 0.1);
+            opacity: 0; max-height: 90vh; overflow-y: auto; color: var(--text-dark);
+            transform: rotateY(0) rotateX(0) translateZ(0); transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.6s ease;
+        }
+        @media (hover: hover) {
+            .container:hover {
+                transform: rotateY(-1.5deg) rotateX(1.5deg) scale(1.02);
+                box-shadow: 0 10px 45px rgba(138, 43, 226, 0.4), 0 10px 70px rgba(255, 0, 255, 0.3), inset 0 0 15px rgba(255, 255, 255, 0.1);
+            }
+        }
+        @keyframes containerFadeIn { to { opacity: 1; } }
+
+        h1 { background: linear-gradient(135deg, #f093fb, #f5576c); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; font-size: 2.4em; text-shadow: 0 2px 15px rgba(240, 147, 251, 0.3); }
+        h2 { color: var(--text-dark); font-size: 1.8em; margin-bottom: 15px; font-weight: 500; }
+
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.7s ease-in-out forwards; }
+        .screen.exiting { animation: fadeOut 0.5s ease-in-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(30px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes fadeOut { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(-30px) scale(0.98); } }
+
+        .input-group { margin-bottom: 20px; text-align: right; }
+        .input-group label { display: block; margin-bottom: 8px; font-size: 1.2em; font-weight: 500; color: var(--text-light); }
+        .input-group input { width: 100%; padding: 15px; background: rgba(0, 0, 0, 0.3); border: 2px solid var(--border-glow); color: var(--text-dark); border-radius: 15px; font-size: 1.2em; text-align: right; transition: all 0.3s ease; }
+        .input-group input:focus { box-shadow: 0 0 15px var(--primary-glow); border-color: var(--secondary-glow); }
+
+        .main-btn { background: linear-gradient(135deg, var(--primary-glow) 0%, var(--secondary-glow) 100%); color: white; border: none; padding: 18px 40px; font-size: 1.4em; font-weight: 600; border-radius: 60px; cursor: pointer; transition: all 0.4s ease; box-shadow: 0 0 15px rgba(138, 43, 226, 0.5), 0 0 25px rgba(255, 0, 255, 0.3); margin-top: 25px; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        .main-btn:hover, .main-btn:focus { transform: translateY(-3px) scale(1.03); box-shadow: 0 0 25px rgba(138, 43, 226, 0.8), 0 0 40px rgba(255, 0, 255, 0.5); outline: none; }
+        .secondary-btn { background: linear-gradient(135deg, #FFD700, #FFA500); color: #2d3748; border: none; padding: 12px 25px; font-size: 1.1em; border-radius: 25px; cursor: pointer; box-shadow: 0 0 10px rgba(255, 215, 0, 0.4); transition: all 0.3s ease; font-weight: 600; }
+        .secondary-btn:hover, .secondary-btn:focus { transform: scale(1.05); box-shadow: 0 0 20px rgba(255, 215, 0, 0.7); outline: none; }
+
+        .current-player-display { padding: 20px; border-radius: 15px; margin-bottom: 25px; border: 2px solid; transition: background 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease; }
+        .current-player-display.husband { background: rgba(99, 179, 237, 0.15); border-color: #63B3ED; box-shadow: inset 0 0 15px rgba(99, 179, 237, 0.3); }
+        .current-player-display.wife { background: rgba(246, 173, 85, 0.15); border-color: #F6AD55; box-shadow: inset 0 0 15px rgba(246, 173, 85, 0.3); }
+        
+        .result-container { margin-top: 30px; padding: 30px; background: rgba(0, 0, 0, 0.2); border-radius: 20px; min-height: 120px; display: flex; align-items: center; justify-content: center; transition: all 0.5s ease-in-out; }
+        #result { transition: opacity 0.4s ease; width: 100%; }
+        
+        .question-text { 
+            font-size: 1.5em; 
+            line-height: 1.6; 
+            color: var(--text-light); 
+            text-align: center;
+        }
+
+        .emotion-highlight {
+            display: inline; 
+            vertical-align: baseline;
+            color: var(--accent-color); font-weight: 700;
+            text-shadow: 0 0 8px rgba(255, 215, 0, 0.7);
+            padding: 0 4px; 
+            margin: 0 2px;
+            border-radius: 8px;
+        }
+
+        .placeholder-text { font-style: italic; color: var(--text-light); }
+        @keyframes pulse-glow { 0%, 100% { opacity: 0.8; text-shadow: 0 0 10px rgba(255, 215, 0, 0.7); } 50% { opacity: 1; text-shadow: 0 0 25px rgba(255, 215, 0, 1); } }
+        .drawing-animation { animation: pulse-glow 1.8s ease-in-out infinite; }
+        
+        @keyframes quickFadeOut { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes quickFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .quick-fade-in { animation: quickFadeIn 0.5s ease-in forwards; }
+
+        #change-buttons, #difficulty-container { display: none; margin-top: 20px; gap: 15px; justify-content: center; flex-wrap: wrap;}
+        
+        .scoring-container { margin: 30px 0; }
+        .scoring-container label { font-size: 1.1em; font-weight: 500; margin-bottom: 15px; display: block; }
+        .scoring-input-wrapper { display: flex; align-items: center; gap: 20px; }
+        .scoring-input-wrapper input[type="range"] { -webkit-appearance: none; appearance: none; flex-grow: 1; cursor: pointer; background: transparent; }
+        .scoring-input-wrapper input[type="range"]::-webkit-slider-runnable-track { height: 8px; background: linear-gradient(90deg, var(--primary-glow), var(--secondary-glow)); border-radius: 8px; }
+        .scoring-input-wrapper input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; margin-top: -6px; background: var(--accent-color); height: 20px; width: 20px; border-radius: 50%; box-shadow: 0 0 10px rgba(255, 215, 0, 0.8); transition: transform 0.2s ease; }
+        .scoring-input-wrapper input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.2); }
+        .score-display { font-weight: 700; color: var(--accent-color); font-size: 1.8em; min-width: 50px; text-align: center; background: rgba(0,0,0,0.3); padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-glow); }
+        
+        .instructions-text { text-align: right; line-height: 1.8; font-size: 1.1em; margin-bottom: 25px; color: var(--text-light); }
+        
+        #final-scores h2 { color: var(--text-dark); }
+        #winner-announcement h3 { font-size: 1.7em; margin-bottom: 20px; text-shadow: 0 0 10px var(--success-color); color: var(--success-color); }
+        #loser-prize-task, #winner-prize-task {
+            padding: 20px; border-radius: 15px; margin-top: 20px; line-height: 1.7;
+            background-color: rgba(0, 0, 0, 0.4);
+            border: 1px solid;
+            color: var(--text-dark);
+        }
+        #loser-prize-task { border-color: var(--accent-color); }
+        #winner-prize-task { border-color: var(--success-color); }
+        #loser-prize-task strong { color: var(--accent-color); text-shadow: 0 0 5px var(--accent-color); }
+        #winner-prize-task strong { color: var(--success-color); text-shadow: 0 0 5px var(--success-color); }
+
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+    <div class="twinkling"></div>
+
+    <div class="loading-screen" id="loading-screen">
+        <div class="loading-logo">💞</div>
+        <div class="loading-title">מתקרבים</div>
+        <div class="loading-subtitle">חוויה זוגית מיוחדת נטענת...</div>
+        <div class="loading-progress-container">
+            <div class="loading-progress">
+                <div class="loading-bar" id="loading-bar"></div>
+            </div>
+            <div class="loading-percentage" id="loading-percentage">0%</div>
+        </div>
+    </div>
+
+    <div class="container" id="main-container" style="opacity:0;">
+        <div id="instructions-screen" class="screen">
+            <h1>ברוכים הבאים ל'מתקרבים' - משחק זוגי מקרב</h1>
+            <h2 style="font-size: 1.5em;">איך המשחק עובד?</h2>
+            <p class="instructions-text">
+               מטרת המשחק היא לעורר שיח מעמיק ומקרב. 
+             <br><br>
+             בכל תור, המשחק יציג שאלה על רגש מסוים. השאלה נועדה להיות נקודת פתיחה למחשבה ושיתוף.
+            <br><br>
+            כל אחד בתורו מתבקש לענות על השאלה בכנות ובפתיחות. קחו את הזמן, אין כאן תשובות נכונות או לא נכונות. המטרה היא לדבר מהלב, לשתף בכנות במחשבות, בזיכרונות ובתחושות שלכם.
+            </p>
+            <h2 style="font-size: 1.8em;">תיהנו!</h2>
+            <button class="main-btn" onclick="proceedToSetup()">בואו נתחיל!</button>
+        </div>
+
+        <div id="setup-screen" class="screen">
+            <h1>הזוג המאושר</h1>
+            <div class="input-group">
+                <label for="husband-name">הבעל היקר:</label>
+                <input type="text" id="husband-name" placeholder="הכנס את שמך">
+            </div>
+            <div class="input-group">
+                <label for="wife-name">האישה היקרה:</label>
+                <input type="text" id="wife-name" placeholder="הכניסי את שמך">
+            </div>
+            <button class="main-btn" onclick="proceedToHusbandPrize()">לשלב הבא</button>
+        </div>
+
+        <div id="husband-prize-screen" class="screen">
+            <h1 id="husband-prize-title">🎁 הפרס שלך</h1>
+            <h3>מהי המתנה שהיית רוצה לקבל מאשתך אם תנצח במשחק? תכתוב כאן בלי שהיא תסתכל...</h3>
+            <div class="input-group">
+                <label for="husband-prize">המתנה שאני רוצה:</label>
+                <input type="text" id="husband-prize" placeholder="לדוגמה: מסאז' של 10 דקות">
+            </div>
+            <button class="main-btn" onclick="proceedToWifePrize()">סיימת? עכשיו תורה לענות</button>
+        </div>
+
+        <div id="wife-prize-screen" class="screen">
+            <h1 id="wife-prize-title">🎁 הפרס שלך</h1>
+            <h3>עכשיו תורך, כתבי בסוד איזו מתנה תרצי לקבל ממנו.</h3>
+            <div class="input-group">
+                <label for="wife-prize">המתנה שאני רוצה:</label>
+                <input type="text" id="wife-prize" placeholder="לדוגמה: פינוק מתוק שאני אוהבת">
+            </div>
+            <button class="main-btn" onclick="startGame()">שומרת ומתחילים לשחק! 🎯</button>
+        </div>
+
+        <div id="game-screen" class="screen">
+            <div class="current-player-display" id="current-player-display"><h2 id="turn-indicator"></h2><p id="turn-prompt"></p></div>
+            <div class="result-container"><div id="result" class="placeholder-text">לחצו על הכפתור...</div></div>
+            <div style="margin-top: 25px;"><button class="main-btn" id="draw-btn" onclick="drawPair()"></button></div>
+            <div id="difficulty-container"><button class="secondary-btn" onclick="showChangeOptions()">🤔 אמממ... קשה לי לענות... רוצה להחליף שאלה</button></div>
+            <div id="change-buttons"><button class="secondary-btn" onclick="changeQuestion()">🔄 שאלה אחרת על הרגש הזה</button><button class="secondary-btn" onclick="changeEmotion()">🌈 אותה שאלה על רגש אחר</button></div>
+            <button class="main-btn" id="finish-turn-btn" onclick="finishTurn()" style="display: none; background: linear-gradient(135deg, var(--success-color), #2f855a);"> שיתפתי!</button>
+        </div>
+
+        <div id="scoring-screen" class="screen">
+            <h2 id="scoring-title"></h2>
+            <div class="scoring-container">
+                <label id="honesty-label" for="honesty-score"></label>
+                <div class="scoring-input-wrapper">
+                    <input type="range" id="honesty-score" min="1" max="10" value="5" oninput="updateScoreDisplay('honesty-score', 'honesty-display')">
+                    <span id="honesty-display" class="score-display">5</span>
+                </div>
+            </div>
+            <div class="scoring-container">
+                <label id="insight-label" for="insight-score"></label>
+                 <div class="scoring-input-wrapper">
+                    <input type="range" id="insight-score" min="1" max="10" value="5" oninput="updateScoreDisplay('insight-score', 'insight-display')">
+                    <span id="insight-display" class="score-display">5</span>
+                </div>
+            </div>
+            <button class="main-btn" onclick="submitScore()">העבר את התור</button>
+        </div>
+
+        <div id="end-screen" class="screen">
+             <h1>💖 סיום המשחק 💖</h1>
+            <div id="final-scores"></div>
+            <div id="winner-announcement"></div>
+            <div id="loser-prize-task"></div>
+            <div id="winner-prize-task"></div>
+            <p style="margin-top: 30px; font-size: 1.4em; font-style: italic; color: var(--secondary-glow);">כל הכבוד! המתנה האמיתית היא הפתיחות וההקשבה.</p>
+        </div>
+    </div>
+
+    <script>
+        // Data stores
+        const emotionGroup1=["שמחה","ביטחון","גאווה","תקווה","אהבה","שייכות","רוגע","סיפוק","שלווה","נחישות"],emotionGroup2=["תסכול","בושה","קנאה","אכזבה","פחד","עצב","בדידות","חרטה","בלבול","חוסר אונים","כעס","חרדה","ייאוש","אשמה"],emotionGroup3=["התרגשות","הקלה","הכרת תודה","השתאות","תשוקה","געגוע","עצבנות","התפעמות","חמלה"],allEmotions=[...emotionGroup1,...emotionGroup2,...emotionGroup3],questionPoolA_male=["מתי הרגשת לאחרונה ___?","ספר על מקרה מהילדות שבו הרגשת ___.","תאר סיטואציה שבה הופתעת מהעוצמה של ה___ שהרגשת.","מה גרם לך להרגיש ___ בפעם האחרונה?","מה אתה נוטה לעשות כשאתה מרגיש ___?","איך אתה נראה כלפי חוץ כשאתה מרגיש ___?","מה עובר לך בראש כשאתה מרגיש ___?","אתה מרשה לעצמך להרגיש ___?","האם אתה מרגיש בנוח לדבר על ___? עם מי כן או לא?","האם יש אדם מסוים שמעורר אצלך ___?","מה אתה רוצה שאחרים ידעו עליך כשאתה מרגיש ___?","מה למדת על עצמך דרך חוויה של ___?"],questionPoolB_male=[...questionPoolA_male,"איזו תקופה בחיים שלך הייתה מלאה ב___?","באיזה אופן ___ הוא חלק מהאישיות שלך?","עם מי בחיים שלך אתה מרגיש הכי ___?","באיזו עבודה או פעילות אתה מרגיש הכי הרבה ___?","איזה מקום מזכיר לך תחושה של ___?","אילו דרכים עוזרות לך להתמודד עם ___?","איך אתה מתנהג כשמישהו אחר סביבך מרגיש ___?","האם אתה מרגיש אשמה כשאתה מרגיש ___?","באיזה תחום בחיים שלך היית רוצה להתמודד אחרת עם ___?","אילו דברים אתה עושה כדי לא להרגיש ___?","מה היית רוצה שיגידו לך ברגע של ___?","האם אתה מתבייש ב___?","עם מי קשה לך להיות כשאתה מרגיש ___?"],questionPoolC_male=[...questionPoolA_male,"איזו תקופה בחיים שלך הייתה מלאה ב___?","באיזה אופן ___ הוא חלק מהאישיות שלך?","עם מי בחיים שלך אתה מרגיש הכי ___?","באיזו עבודה או פעילות אתה מרגיש הכי הרבה ___?","איזה מקום מזכיר לך תחושה של ___?"],questionPoolA_female=["מתי הרגשת לאחרונה ___?","ספרי על מקרה מהילדות שבו הרגשת ___.","תארי סיטואציה שבה הופתעת מהעוצמה של ה___ שהרגשת.","מה גרם לך להרגיש ___ בפעם האחרונה?","מה את נוטה לעשות כשאת מרגישה ___?","איך את נראית כלפי חוץ כשאת מרגישה ___?","מה עובר לך בראש כשאת מרגישה ___?","את מרשה לעצמך להרגיש ___?","האם את מרגישה בנוח לדבר על ___? עם מי כן או לא?","האם יש אדם מסוים שמעורר אצלך ___?","מה את רוצה שאחרים ידעו עלייך כשאת מרגישה ___?","מה למדת על עצמך דרך חוויה של ___?"],questionPoolB_female=[...questionPoolA_female,"איזו תקופה בחיים שלך הייתה מלאה ב___?","באיזה אופן ___ הוא חלק מהאישיות שלך?","עם מי בחיים שלך את מרגישה הכי ___?","באיזו עבודה או פעילות את מרגישה הכי הרבה ___?","איזה מקום מזכיר לך תחושה של ___?","אילו דרכים עוזרות לך להתמודד עם ___?","איך את מתנהגת כשמישהו אחר סביבך מרגיש ___?","האם את מרגישה אשמה כשאת מרגישה ___?","באיזה תחום בחיים שלך היית רוצה להתמודד אחרת עם ___?","אילו דברים את עושה כדי לא להרגיש ___?","מה היית רוצה שיגידו לך ברגע של ___?","האם את מתביישת ב___?","עם מי קשה לך להיות כשאת מרגישה ___?"],questionPoolC_female=[...questionPoolA_female,"איזו תקופה בחיים שלך הייתה מלאה ב___?","באיזה אופן ___ הוא חלק מהאישיות שלך?","עם מי בחיים שלך את מרגישה הכי ___?","באיזו עבודה או פעילות את מרגישה הכי הרבה ___?","איזה מקום מזכיר לך תחושה של ___?"];
+
+        // Global game variables
+        let husband = {}, wife = {}, currentPlayer = 'husband', currentRound = 1, maxRounds = 10;
+        let currentQuestion, currentEmotion, currentCategory;
+
+        // --- הוספת צלילים (התחלה) ---
+        const soundStartOrDraw = new Audio('1.mp3');
+        const soundSuccess = new Audio('2.mp3');
+        const soundError = new Audio('3.mp3');
+        const soundChange = new Audio('4.mp3');   // <-- הוספה חדשה
+        const soundEndGame = new Audio('5.mp3');  // <-- הוספה חדשה
+        // --- הוספת צלילים (סוף) ---
+
+        // Management functions
+        function switchScreen(screenId){const t=document.querySelector(".screen.active"),e=document.getElementById(screenId);t?(t.classList.add("exiting"),t.addEventListener("animationend",function o(){t.classList.remove("active","exiting"),e.classList.add("active"),t.removeEventListener("animationend",o)})):e&&e.classList.add("active")}
+        
+        function proceedToSetup(){
+            soundStartOrDraw.play();
+            switchScreen("setup-screen");
+        }
+        
+        function proceedToHusbandPrize(){
+            husband.name=document.getElementById("husband-name").value.trim();
+            wife.name=document.getElementById("wife-name").value.trim();
+            if (husband.name && wife.name) {
+                document.getElementById("husband-prize-title").innerText=`🎁 הפרס שלך, ${husband.name}`;
+                switchScreen("husband-prize-screen");
+            } else {
+                soundError.play();
+                alert("אין לכם שמות?🤔😉");
+            }
+        }
+
+        function proceedToWifePrize(){
+            husband.prize=document.getElementById("husband-prize").value.trim();
+            if(husband.prize) {
+                document.getElementById("wife-prize-title").innerText=`🎁 הפרס שלך, ${wife.name}`;
+                switchScreen("wife-prize-screen");
+            } else {
+                soundError.play();
+                alert("לא רוצה מתנות? אין כזה דבר... :)");
+            }
+        }
+        
+        function startGame(){
+            wife.prize=document.getElementById("wife-prize").value.trim();
+            if (wife.prize) {
+                husband.score=0;
+                wife.score=0;
+                switchScreen("game-screen");
+                resetTurn();
+            } else {
+                soundError.play();
+                alert("לא רוצה מתנות? אין כזה דבר...:)");
+            }
+        }
+        
+        function resetTurn(){updateGenderedText(),document.getElementById("result").innerHTML='<div class="placeholder-text">לחצו על הכפתור...</div>',["draw-btn","difficulty-container","change-buttons","finish-turn-btn"].forEach(t=>{document.getElementById(t).style.display="draw-btn"===t?"inline-block":"none"})}
+        function updateGenderedText(){const t="husband"===currentPlayer?husband:wife;document.getElementById("turn-indicator").innerText=`סבב ${Math.ceil(currentRound/2)}/5`,document.getElementById("current-player-display").className=`current-player-display ${currentPlayer}`,"husband"===currentPlayer?(document.getElementById("turn-prompt").innerText=`תורו של ${t.name} לשתף`,document.getElementById("draw-btn").innerText="🎲 בוא נדבר על..."):(document.getElementById("turn-prompt").innerText=`תורה של ${t.name} לשתף`,document.getElementById("draw-btn").innerText="🎲 בואי נדבר על...")}
+        
+        // Game logic
+        function drawPair(){
+            soundStartOrDraw.play();
+            const btn=document.getElementById("draw-btn"),resultDiv=document.getElementById("result");
+            btn.disabled=!0,resultDiv.innerHTML='<div class="placeholder-text drawing-animation">בוחרים לך שאלה מעוררת מחשבה ושיח...</div>',setTimeout(()=>{currentEmotion=allEmotions[Math.floor(Math.random()*allEmotions.length)],currentCategory=emotionGroup1.includes(currentEmotion)?"A":emotionGroup2.includes(currentEmotion)?"B":"C";const pool="husband"===currentPlayer?currentCategory==="A"?questionPoolA_male:currentCategory==="B"?questionPoolB_male:questionPoolC_male:currentCategory==="A"?questionPoolA_female:currentCategory==="B"?questionPoolB_female:questionPoolC_female;currentQuestion=pool[Math.floor(Math.random()*pool.length)],updateDisplay(true),btn.style.display="none",btn.disabled=!1,document.getElementById("finish-turn-btn").style.display="inline-block",document.getElementById("difficulty-container").style.display="block"},2200)
+        }
+        
+        function updateDisplay(isInitialDraw=false){
+            const resultDiv=document.getElementById("result");
+            const questionParts=currentQuestion.split('___');
+            const part1=questionParts[0];
+            const part2=questionParts[1]||"";
+            const newHtml=`<div class="question-text"><span class="question-part-1">${part1}</span><span class="emotion-highlight">${currentEmotion}</span><span class="question-part-2">${part2}</span></div>`;
+            if(isInitialDraw){
+                resultDiv.innerHTML=newHtml;
+                resultDiv.firstChild.classList.add("quick-fade-in");
+            }
+            hideChangeOptions();
+        }
+
+        function showChangeOptions(){document.getElementById("difficulty-container").style.display="none",document.getElementById("change-buttons").style.display="flex"}
+        function hideChangeOptions(){document.getElementById("difficulty-container").style.display="block",document.getElementById("change-buttons").style.display="none"}
+        
+        function changeQuestion(){
+            soundChange.play(); // <-- הפעלת צליל 4
+            const pool="husband"===currentPlayer?currentCategory==="A"?questionPoolA_male:currentCategory==="B"?questionPoolB_male:questionPoolC_male:currentCategory==="A"?questionPoolA_female:currentCategory==="B"?questionPoolB_female:questionPoolC_female;
+            let newQuestion=currentQuestion;
+            while(newQuestion===currentQuestion)newQuestion=pool[Math.floor(Math.random()*pool.length)];
+            currentQuestion=newQuestion;
+            const questionParts=currentQuestion.split('___');
+            const part1El=document.querySelector('.question-part-1');
+            const part2El=document.querySelector('.question-part-2');
+            part1El.textContent=questionParts[0];
+            part2El.textContent=questionParts[1]||"";
+            part1El.classList.remove('quick-fade-in');
+            part2El.classList.remove('quick-fade-in');
+            void part1El.offsetWidth; 
+            part1El.classList.add('quick-fade-in');
+            part2El.classList.add('quick-fade-in');
+            hideChangeOptions();
+        }
+        
+        function changeEmotion(){
+            soundChange.play(); // <-- הפעלת צליל 4
+            const emotionPool=currentCategory==="A"?emotionGroup1:currentCategory==="B"?emotionGroup2:emotionGroup3;
+            let newEmotion=currentEmotion;
+            while(newEmotion===currentEmotion)newEmotion=emotionPool[Math.floor(Math.random()*emotionPool.length)];
+            currentEmotion=newEmotion;
+            const emotionEl = document.querySelector('.emotion-highlight');
+            emotionEl.textContent = currentEmotion;
+            emotionEl.classList.remove('quick-fade-in');
+            void emotionEl.offsetWidth; 
+            emotionEl.classList.add('quick-fade-in');
+            hideChangeOptions();
+        }
+
+        function finishTurn(){
+            soundSuccess.play();
+            const t="husband"===currentPlayer?husband:wife,e="husband"===currentPlayer?wife:husband;document.getElementById("scoring-title").innerText=`${e.name}, תורך לתת ציון`;const o="husband"===currentPlayer;document.getElementById("honesty-label").innerText=`כמה הרגשת ש${t.name} ${o?"היה כן (מלשון כנות)":"הייתה כנה"}? (1-10)`,document.getElementById("insight-label").innerText=`כמה התשובה עזרה לך להכיר אות${o?"ו":"ה"} יותר טוב? (1-10)`,document.getElementById("honesty-score").value=5,document.getElementById("insight-score").value=5,updateScoreDisplay("honesty-score","honesty-display"),updateScoreDisplay("insight-score","insight-display"),switchScreen("scoring-screen")}
+        function updateScoreDisplay(t,e){document.getElementById(e).innerText=document.getElementById(t).value}
+        function submitScore(){const t=parseInt(document.getElementById("honesty-score").value)+parseInt(document.getElementById("insight-score").value);"husband"===currentPlayer?husband.score+=t:wife.score+=t,currentRound++,currentRound>maxRounds?endGame():(currentPlayer="husband"===currentPlayer?"wife":"husband",resetTurn(),switchScreen("game-screen"))}
+        
+        function endGame(){
+            soundEndGame.play(); // <-- הפעלת צליל 5
+            const t=document.getElementById("final-scores"),e=document.getElementById("winner-announcement"),o=document.getElementById("loser-prize-task"),n=document.getElementById("winner-prize-task");t.innerHTML=`<h2><strong>${husband.name}:</strong> ${husband.score} נק' | <strong>${wife.name}:</strong> ${wife.score} נק'</h2>`,o.innerHTML="",n.innerHTML="";let r,d;husband.score>wife.score?(r=husband,d=wife,e.innerHTML=`<h3>כל הכבוד, <span style="font-weight:bold;">${r.name}</span>, ניצחת!</h3>`,o.innerHTML=`<p>${d.name}, הגיע הזמן להעניק ל${r.name} את הפרס: <strong>${r.prize}</strong></p>`,n.innerHTML=`<p>ו... ${r.name}, עכשיו תורך להפתיע! <br> הענק ל${d.name} את הפרס שביקשה, <strong>${d.prize}</strong>, סתם כי אתם אוהבים ❤️.</p>`):wife.score>husband.score?(r=wife,d=husband,e.innerHTML=`<h3>כל הכבוד, <span style="font-weight:bold;">${r.name}</span>, ניצחת!</h3>`,o.innerHTML=`<p>${d.name}, הגיע הזמן להעניק ל${r.name} את הפרס: <strong>${r.prize}</strong></p>`,n.innerHTML=`<p>ו... ${r.name}, עכשיו תורך להפתיע! <br> העניקי ל${d.name} את הפרס שביקש, <strong>${d.prize}</strong>, סתם כי אתם אוהבים ❤️.</p>`):(e.innerHTML="<h3>תיקו! במשחק הזה, שניכם ניצחתם! 🥳</h3>",o.innerHTML=`<p>כל אחד מעניק לשני את הפרס שבחר. <br>${husband.name}, הענק ל${wife.name} את הפרס: <strong>${wife.prize}</strong></p>`,n.innerHTML=`<p>${wife.name}, העניקי ל${husband.name} את הפרס: <strong>${husband.prize}</strong></p>`),switchScreen("end-screen")}
+        
+        // Loading screen logic
+        document.addEventListener("DOMContentLoaded",function(){const t=document.getElementById("main-container");t.style.opacity="0";let e=0;const o=document.getElementById("loading-bar"),n=document.getElementById("loading-percentage");function r(){e+=5+10*Math.random(),e>100&&(e=100),o.style.width=e+"%",n.textContent=Math.floor(e)+"%",e<100?setTimeout(r,150+200*Math.random()):setTimeout(d,800)}function d(){const e=document.getElementById("loading-screen");e.classList.add("fade-out"),e.addEventListener("transitionend",()=>{e.style.display="none",t.style.opacity="1",t.style.animation="containerFadeIn 0.8s ease-out forwards",switchScreen("instructions-screen")},{once:!0})}setTimeout(r,500)});
+    </script>
+</body>
+</html>
